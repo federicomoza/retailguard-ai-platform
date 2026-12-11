@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RetailGuard AI — Enterprise Control Tower · Federico Moza</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="rg-badge">RG·AI</span>
+        <div>
+          <h1>RetailGuard AI — Control Tower</h1>
+          <p data-i18n="subtitle">Medallion Data Lake · Explainable Fraud AI · RFM Churn · Power BI DAX · AWS</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button id="langBtn" class="btn-outline" type="button">ES / EN</button>
+        <a href="https://github.com/federicomoza/retailguard-ai-platform" target="_blank" rel="noopener noreferrer" class="btn-outline">GitHub</a>
+        <a href="https://federicomoza.github.io" class="btn-primary" data-i18n="portfolio">Portafolio</a>
+      </div>
+    </div>
+
+    <nav class="container tabs-nav" role="tablist" aria-label="Control Tower Sections">
+      <button class="tab-btn active" data-tab="overview" type="button" data-i18n="tab.overview">📊 Executive Overview</button>
+      <button class="tab-btn" data-tab="scorer" type="button" data-i18n="tab.scorer">🛡️ Live Fraud Scorer</button>
+      <button class="tab-btn" data-tab="medallion" type="button" data-i18n="tab.medallion">🧱 Medallion &amp; DQ Gate</button>
+      <button class="tab-btn" data-tab="rfm" type="button" data-i18n="tab.rfm">🎯 Customer RFM &amp; Churn</button>
+      <button class="tab-btn" data-tab="copilot" type="button" data-i18n="tab.copilot">🤖 AI Copilot &amp; IaC/DAX</button>
+    </nav>
+  </header>
+
+  <main class="container main-wrap">
+    <!-- TAB 1: EXECUTIVE OVERVIEW -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="panel filter-strip">
+        <div class="filter-item">
+          <label for="cityFilter" data-i18n="filter.city">Ciudad</label>
+          <select id="cityFilter">
+            <option value="ALL">Todas / All</option>
+            <option value="Bogota">Bogotá</option>
+            <option value="Medellin">Medellín</option>
+            <option value="Cali">Cali</option>
+            <option value="Barranquilla">Barranquilla</option>
+            <option value="Bucaramanga">Bucaramanga</option>
+          </select>
+        </div>
+        <div class="filter-item">
+          <label for="channelFilter" data-i18n="filter.channel">Canal</label>
+          <select id="channelFilter">
+            <option value="ALL">Todos / All</option>
+            <option value="E-Commerce">E-Commerce</option>
+            <option value="Mobile App">Mobile App</option>
+            <option value="B2B Corporate">B2B Corporate</option>
+            <option value="POS Retail">POS Retail</option>
+          </select>
+        </div>
+        <div class="filter-meta">
+          <span class="mono-pill" id="txCountBadge">200 Gold Tx</span>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card accent-sky">
+          <span class="kpi-label" data-i18n="kpi.gmv">GMV Total (COP)</span>
+          <strong id="kpiGmv">$0</strong>
+          <small id="kpiTxSub">200 transacciones válidas</small>
+        </div>
+        <div class="kpi-card accent-green">
+          <span class="kpi-label" data-i18n="kpi.margin">Margen Bruto %</span>
+          <strong id="kpiMarginPct">0%</strong>
+          <small id="kpiMarginCop">Utilidad: $0</small>
+        </div>
+        <div class="kpi-card accent-red">
+          <span class="kpi-label" data-i18n="kpi.fraud">Fraude Bloqueado (COP)</span>
+          <strong id="kpiFraudCop">$0</strong>
+          <small id="kpiFraudAlerts">0 alertas CRITICAL/REVIEW</small>
+        </div>
+        <div class="kpi-card accent-amber">
+          <span class="kpi-label" data-i18n="kpi.dq">Salud Data Quality</span>
+          <strong id="kpiDqScore">94.3%</strong>
+          <small id="kpiDqSub">12 registros en cuarentena</small>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h2 data-i18n="chart.cityGmv">GMV y Tasa de Alerta por Ciudad</h2>
+          <div id="cityBars" class="bars"></div>
+        </div>
+        <div class="panel">
+          <h2 data-i18n="chart.catGmv">Ingresos por Categoría (Star Schema)</h2>
+          <div id="categoryBars" class="bars"></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 data-i18n="alerts.title">Alertas Antifraude (Gold Fraud Shield)</h2>
+          <input id="alertSearch" class="search-input" type="search" placeholder="Buscar tx_id, ciudad o señal..." />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>TX ID</th>
+                <th>City</th>
+                <th>Channel</th>
+                <th>Amount (COP)</th>
+                <th>Risk Score</th>
+                <th>Decision</th>
+                <th>Top Signal</th>
+              </tr>
+            </thead>
+            <tbody id="alertsTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: LIVE FRAUD SCORER PLAYGROUND -->
+    <section id="tab-scorer" class="tab-panel">
+      <div class="grid-2">
+        <div class="panel">
+          <h2 data-i18n="scorer.title">Simulador en Vivo: Explainable Fraud AI</h2>
+          <p class="muted" data-i18n="scorer.desc">Ajusta las variables de una transacción en tiempo real para evaluar el modelo ponderado (0–100).</p>
+
+          <div class="form-grid">
+            <div class="ctrl">
+              <div class="lbl-row">
+                <label for="scAmount" data-i18n="scorer.amount">Monto (COP)</label>
+                <span class="mono-val" id="scAmountVal">$8,500,000</span>
+              </div>
+              <input id="scAmount" type="range" min="150000" max="15000000" step="150000" value="8500000" />
+            </div>
+
+            <div class="ctrl">
+              <label for="scCategory" data-i18n="scorer.category">Categoría</label>
+              <select id="scCategory">
+                <option value="Electronics">Electronics (Base $2.4M)</option>
+                <option value="Cloud Hardware">Cloud Hardware (Base $2.8M)</option>
+                <option value="Fintech Services">Fintech Services (Base $2.1M)</option>
+                <option value="Home Office">Home Office (Base $1.2M)</option>
+                <option value="Accessories">Accessories (Base $350K)</option>
+              </select>
+            </div>
+
+            <div class="ctrl">
+              <div class="lbl-row">
+                <label for="scVelocity" data-i18n="scorer.velocity">Velocidad (tx en 1 hora)</label>
+                <span class="mono-val" id="scVelocityVal">5 tx/h</span>
+              </div>
+              <input id="scVelocity" type="range" min="1" max="8" value="5" />
+            </div>
+
+            <div class="ctrl">
+              <div class="lbl-row">
+                <label for="scHour" data-i18n="scorer.hour">Hora UTC (00–23)</label>
+                <span class="mono-val" id="scHourVal">02:00 UTC</span>
+              </div>
+              <input id="scHour" type="range" min="0" max="23" value="2" />
+            </div>
+
+            <div class="ctrl">
+              <label for="scChannel" data-i18n="scorer.channel">Canal</label>
+              <select id="scChannel">
+                <option value="E-Commerce">E-Commerce</option>
+                <option value="Mobile App">Mobile App</option>
+                <option value="B2B Corporate">B2B Corporate</option>
+                <option value="POS Retail">POS Retail</option>
+              </select>
+            </div>
+
+            <div class="ctrl check-col">
+              <label><input id="scGeoMismatch" type="checkbox" checked /> <span data-i18n="scorer.geo">Geo-Mismatch (ciudad distinta al hogar)</span></label>
+              <label><input id="scNewDevice" type="checkbox" checked /> <span data-i18n="scorer.device">Dispositivo nuevo / no confiable</span></label>
+            </div>
+          </div>
+
+          <div class="preset-row">
+            <button class="chip-btn" id="scPresetSafe" type="button" data-i18n="scorer.safe">✅ Caso Seguro</button>
+            <button class="chip-btn" id="scPresetReview" type="button" data-i18n="scorer.review">⚠️ Caso Review</button>
+            <button class="chip-btn" id="scPresetFraud" type="button" data-i18n="scorer.fraud">🚨 Ataque Crítico</button>
+          </div>
+        </div>
+
+        <div class="panel scorer-result">
+          <div class="gauge-wrap">
+            <div class="gauge-ring" id="riskGaugeRing">
+              <div class="gauge-inner">
+                <strong id="scScoreNum">0</strong>
+                <span>/ 100</span>
+              </div>
+            </div>
+            <div class="decision-box">
+              <span class="pill-tier" id="scTierPill">LOW</span>
+              <h3 id="scDecisionTitle">ALLOW</h3>
+              <p class="muted" id="scDecisionHint"></p>
+            </div>
+          </div>
+
+          <h3 data-i18n="scorer.factorsTitle">Explicabilidad por Señal (Feature Weights)</h3>
+          <div id="scFactorsList" class="bars"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MEDALLION PIPELINE & DQ AUDIT -->
+    <section id="tab-medallion" class="tab-panel">
+      <div class="panel">
+        <div class="panel-head">
+          <div>
+            <h2 data-i18n="med.title">Arquitectura Medallion: Bronze → Silver → Gold</h2>
+            <p class="muted" data-i18n="med.desc">Ejecuta el pipeline sobre el lote crudo de 212 registros para validar reglas de Data Quality y construir el Star Schema.</p>
+          </div>
+          <div class="btn-row">
+            <button id="runMedallionBtn" class="btn-primary" type="button" data-i18n="med.run">▶ Ejecutar Bronze → Silver → Gold</button>
+            <button id="exportJsonBtn" class="btn-outline" type="button">JSON</button>
+            <button id="exportCsvBtn" class="btn-outline" type="button">CSV</button>
+          </div>
+        </div>
+
+        <div class="medallion-flow">
+          <div class="med-stage stage-bronze">
+            <span class="stage-tag">BRONZE LAYER</span>
+            <strong id="medBronze">212</strong>
+            <small data-i18n="med.bronzeSub">Ingesta cruda inmutable</small>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="med-stage stage-quar">
+            <span class="stage-tag">DQ QUARANTINE</span>
+            <strong id="medQuar">12</strong>
+            <small data-i18n="med.quarSub">Registros defectuosos aislados</small>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="med-stage stage-silver">
+            <span class="stage-tag">SILVER LAYER</span>
+            <strong id="medSilver">200</strong>
+            <small data-i18n="med.silverSub">Limpios y tipados</small>
+          </div>
+          <span class="flow-arrow">→</span>
+          <div class="med-stage stage-gold">
+            <span class="stage-tag">GOLD STAR SCHEMA</span>
+            <strong id="medGold">200</strong>
+            <small data-i18n="med.goldSub">Fact + Dims + Fraud + RFM</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 data-i18n="med.quarTitle">Registro de Cuarentena (Reglas de Calidad Fallidas)</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>TX ID</th>
+                <th>Rule Failed</th>
+                <th>Reason</th>
+              </tr>
+            </thead>
+            <tbody id="quarTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: CUSTOMER RFM & CHURN -->
+    <section id="tab-rfm" class="tab-panel">
+      <div class="kpi-grid" id="rfmSummaryCards"></div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2 data-i18n="rfm.title">Segmentación RFM &amp; Probabilidad de Churn (40 Clientes)</h2>
+          <select id="rfmSegFilter" class="compact-select">
+            <option value="ALL">Todos / All Segments</option>
+            <option value="Champions">Champions</option>
+            <option value="Loyal">Loyal</option>
+            <option value="Potential">Potential</option>
+            <option value="At-Risk">At-Risk</option>
+            <option value="Hibernating">Hibernating</option>
+          </select>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>City</th>
+                <th>Recency (d)</th>
+                <th>Freq</th>
+                <th>Monetary (COP)</th>
+                <th>Segment</th>
+                <th>Churn Prob</th>
+                <th>Retention Action</th>
+              </tr>
+            </thead>
+            <tbody id="rfmTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: AI BI COPILOT & ARCHITECTURE -->
+    <section id="tab-copilot" class="tab-panel">
+      <div class="grid-2">
+        <div class="panel">
+          <h2 data-i18n="cop.title">RetailGuard AI BI Copilot (SQL-Grounded)</h2>
+          <p class="muted" data-i18n="cop.desc">Haz preguntas ejecutivas en español o inglés basadas en las métricas verificadas de la capa Gold.</p>
+
+          <form id="copForm" class="cop-form">
+            <input id="copInput" type="text" placeholder="Ej: ¿Cuánto fraude bloqueamos o cuál es el GMV?" required />
+            <button class="btn-primary" type="submit" data-i18n="cop.ask">Consultar</button>
+          </form>
+
+          <div class="preset-row">
+            <button class="chip-btn cop-q" data-q="gmv" type="button">Resumen GMV</button>
+            <button class="chip-btn cop-q" data-q="fraude" type="button">Fraude Bloqueado</button>
+            <button class="chip-btn cop-q" data-q="calidad" type="button">Data Quality</button>
+            <button class="chip-btn cop-q" data-q="churn" type="button">Clientes en Riesgo</button>
+            <button class="chip-btn cop-q" data-q="aws" type="button">Arquitectura AWS</button>
+          </div>
+
+          <div id="copLog" class="cop-log"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h2 data-i18n="iac.title">Código Real: Power BI DAX &amp; AWS Terraform</h2>
+            <div class="btn-row">
+              <button class="chip-btn active code-tab" data-code="dax" type="button">Power BI DAX</button>
+              <button class="chip-btn code-tab" data-code="tf" type="button">AWS Terraform</button>
+            </div>
+          </div>
+          <pre id="codeInspector" class="code-box"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
