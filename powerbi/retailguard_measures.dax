@@ -1,0 +1,91 @@
+// =========================================================================
+// RetailGuard AI — Expert Power BI DAX Measures Catalog
+// Model: Gold Star Schema (fact_transactions, dim_customers, dim_products,
+//        dim_cities, Dim_Date, gold_customer_rfm)
+// Author: Federico Moza (@federicomoza)
+// =========================================================================
+
+// 1. CORE FINANCIAL & REVENUE MEASURES
+Total GMV =
+SUM ( fact_transactions[amount_cop] )
+
+Total Cost =
+SUM ( fact_transactions[cost_cop] )
+
+Gross Margin COP =
+SUM ( fact_transactions[gross_margin_cop] )
+
+Gross Margin % =
+DIVIDE ( [Gross Margin COP], [Total GMV], 0 )
+
+Total Transactions =
+DISTINCTCOUNT ( fact_transactions[tx_id] )
+
+Average Order Value =
+DIVIDE ( [Total GMV], [Total Transactions], 0 )
+
+// 2. FRAUD SHIELD & RISK INTELLIGENCE
+Blocked Transactions =
+CALCULATE ( [Total Transactions], fact_transactions[decision] = "BLOCK" )
+
+Review Transactions =
+CALCULATE ( [Total Transactions], fact_transactions[decision] = "REVIEW" )
+
+Fraud Prevented COP =
+CALCULATE ( [Total GMV], fact_transactions[decision] = "BLOCK" )
+
+Fraud Alert Rate % =
+DIVIDE ( [Blocked Transactions] + [Review Transactions], [Total Transactions], 0 )
+
+Rolling 7D Fraud Spike =
+CALCULATE (
+    [Fraud Prevented COP],
+    DATESINPERIOD ( Dim_Date[Date], MAX ( Dim_Date[Date] ), -7, DAY )
+)
+
+// 3. TIME INTELLIGENCE (Requires marked Dim_Date)
+GMV YTD =
+TOTALYTD ( [Total GMV], Dim_Date[Date] )
+
+GMV PY =
+CALCULATE ( [Total GMV], SAMEPERIODLASTYEAR ( Dim_Date[Date] ) )
+
+GMV YoY % =
+DIVIDE ( [Total GMV] - [GMV PY], [GMV PY], BLANK () )
+
+// 4. CUSTOMER RETENTION & DYNAMIC ABC PARETO
+At-Risk Customers =
+CALCULATE (
+    DISTINCTCOUNT ( gold_customer_rfm[customer_id] ),
+    gold_customer_rfm[rfm_segment] IN { "At-Risk", "Hibernating" }
+)
+
+Category Cumulative GMV % =
+VAR CurrentCatGMV = [Total GMV]
+VAR AllCatsGMV =
+    CALCULATE ( [Total GMV], ALLSELECTED ( dim_products[category] ) )
+VAR RunningGMV =
+    SUMX (
+        FILTER (
+            ALLSELECTED ( dim_products[category] ),
+            [Total GMV] >= CurrentCatGMV
+        ),
+        [Total GMV]
+    )
+RETURN
+    DIVIDE ( RunningGMV, AllCatsGMV, 0 )
+
+ABC Pareto Class =
+VAR CumPct = [Category Cumulative GMV %]
+RETURN
+    SWITCH (
+        TRUE (),
+        ISBLANK ( CumPct ), BLANK (),
+        CumPct <= 0.70, "A — Core (Top 70%)",
+        CumPct <= 0.90, "B — Growth (70-90%)",
+        "C — Long Tail"
+    )
+
+// 5. ROW-LEVEL SECURITY (RLS) REGIONAL FILTER
+// Apply in Manage Roles on dim_cities:
+// [region] = LOOKUPVALUE ( security_users[assigned_region], security_users[email], USERPRINCIPALNAME() )
