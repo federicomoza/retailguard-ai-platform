@@ -1,0 +1,22 @@
+services:
+  medallion-etl:
+    build: .
+    command: python -m data_pipeline.medallion --db /app/data_store/retailguard.db --rows 200
+    volumes:
+      - retailguard_data:/app/data_store
+
+  retailguard-api:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      RETAILGUARD_DB_PATH: /app/data_store/retailguard.db
+      RETAILGUARD_API_KEY: dev-retailguard-key
+    volumes:
+      - retailguard_data:/app/data_store
+    depends_on:
+      medallion-etl:
+        condition: service_completed_successfully
+
+volumes:
+  retailguard_data:
